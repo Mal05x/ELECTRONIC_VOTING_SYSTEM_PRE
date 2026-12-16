@@ -36,6 +36,15 @@ public class GlobalExceptionHandler {
             .body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateVoteException.class)
+    public ResponseEntity<Map<String,String>> handleDuplicateVote(DuplicateVoteException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(Map.of(
+                "transactionId", ex.getTransactionId() != null ? ex.getTransactionId() : "",
+                "message",       ex.getMessage() != null ? ex.getMessage() : "Vote already recorded."
+            ));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String,String>> handleState(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
