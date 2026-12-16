@@ -1,6 +1,7 @@
 package com.evoting.service;
 import com.evoting.dto.*;
 import com.evoting.exception.EvotingAuthException;
+import com.evoting.exception.DuplicateVoteException;
 import com.evoting.exception.InvalidSessionException;
 import com.evoting.model.*;
 import com.evoting.repository.*;
@@ -45,11 +46,11 @@ public class VoteProcessingService {
         String payloadHash = AuditLog.sha256(encryptedPayload);
         IdempotencyKey existing = idempotencyRepo.findByPayloadHash(payloadHash).orElse(null);
         if (existing != null) {
-            log.info("Idempotent retry detected for hash {}", payloadHash);
-            return new VoteReceiptDTO(
+            log.info("Idempotent retry detected for payload hash {} (TxID={})",
+                    payloadHash, existing.getTransactionId());
+            throw new DuplicateVoteException(
                     existing.getTransactionId(),
-                    crypto.encrypt(("ACK:" + existing.getTransactionId()).getBytes()),
-                    "Vote already recorded. Receipt re-issued.");
+                    "Vote already recorded.");
         }
 
         // ── FIX DQ5: Try ephemeral session key before falling back to static key ──
@@ -106,11 +107,22 @@ public class VoteProcessingService {
         String transactionId = AuditLog.sha256(packet.getCardBurnProof()).toUpperCase();
         IdempotencyKey existingByTx = idempotencyRepo.findByTransactionId(transactionId).orElse(null);
         if (existingByTx != null) {
-            log.info("Idempotent retry detected for txId {} (payload hash differed — expected, see IV note above)", transactionId);
-            return new VoteReceiptDTO(
+            log.info("Idempotent retry detected in idempotency_keys for txId {}", transactionId);
+            throw new DuplicateVoteException(
                     existingByTx.getTransactionId(),
-                    crypto.encrypt(("ACK:" + existingByTx.getTransactionId()).getBytes()),
-                    "Vote already recorded. Receipt re-issued.");
+                    "Vote already recorded.");
+        }
+
+        // Idempotency guard #3 — permanent ballot_box lookup.
+        // Survives the 24-hour idempotency_keys TTL purge so terminals reconnecting
+        // after extended outages receive HTTP 409 (duplicate) instead of HTTP 401
+        // (which the WAL would falsely quarantine).
+        BallotBox existingBallot = ballotRepo.findByTransactionId(transactionId).orElse(null);
+        if (existingBallot != null) {
+            log.info("Idempotent retry detected in ballot_box (post-TTL) for txId {}", transactionId);
+            throw new DuplicateVoteException(
+                    existingBallot.getTransactionId(),
+                    "Vote already recorded.");
         }
 
         VotingSession session = sessionRepo.findBySessionTokenHashAndUsedFalse(tokenHash)
@@ -158,8 +170,13 @@ public class VoteProcessingService {
         // provided (WHERE has_voted = false), just correctly scoped to
         // session.getElectionId() instead of the card for its whole lifetime.
         int updated = voterElectionStatusRepo.markAsVotedAndLock(session.getElectionId(), packet.getCardIdHash());
-        if (updated == 0)
+        if (updated == 0) {
+            // Re-check ballot_box in case an identical burn-proof retry raced concurrently.
+            if (ballotRepo.findByTransactionId(transactionId).isPresent()) {
+                throw new DuplicateVoteException(transactionId, "Vote already recorded.");
+            }
             throw new InvalidSessionException("Voter has already cast a ballot in this election");
+        }
 
         // ── FIX BUG 2: Election-scoped burn proof ────────────────────────────
         //
