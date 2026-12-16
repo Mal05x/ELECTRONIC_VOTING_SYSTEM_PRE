@@ -77,7 +77,7 @@ export default function LoginPage() {
           <div className="w-11 h-11 rounded-xl bg-purple-gradient flex items-center justify-center shadow-purple-sm border border-white/10">
             <Ic n="shield" s={22} c="#fff" sw={2.2} />
           </div>
-          <div className="font-display text-2xl font-bold text-white tracking-wide">MFA Evoting</div>
+          <div className="font-display text-2xl font-bold text-white tracking-wide">CardVote</div>
         </div>
 
         {/* Bottom copy */}
@@ -93,7 +93,7 @@ export default function LoginPage() {
             </span>
           </h2>
           <p className="text-sm text-sub leading-relaxed font-medium">
-            Secured by JCOP 4 Smart Cards and Match-on-Card biometrics. Every hardware terminal authenticated via mTLS.
+            Secured by JCOP 4 Smart Cards and Match-on-Card biometrics. Every hardware terminal authenticated via ECDSA P-256.
           </p>
 
           {/* Feature pills */}
@@ -123,7 +123,7 @@ export default function LoginPage() {
             <div className="w-14 h-14 rounded-2xl bg-purple-gradient flex items-center justify-center shadow-purple-sm mb-4 border border-white/10">
               <Ic n="shield" s={28} c="#fff" sw={2} />
             </div>
-            <div className="font-display text-2xl font-extrabold text-white tracking-tight">MFA Evoting</div>
+            <div className="font-display text-2xl font-extrabold text-white tracking-tight">CardVote</div>
             <div className="text-xs text-sub mt-1">Secure Admin Dashboard</div>
           </div>
 

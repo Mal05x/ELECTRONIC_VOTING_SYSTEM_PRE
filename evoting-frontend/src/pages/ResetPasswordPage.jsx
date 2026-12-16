@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
                           flex items-center justify-center text-purple-400 font-black text-lg">
             ✦
           </div>
-          <span className="text-white font-bold text-lg tracking-tight">MFA E-Voting</span>
+          <span className="text-white font-bold text-lg tracking-tight">CardVote</span>
         </div>
 
         <div className="bg-[#0f0f1a] border border-white/8 rounded-2xl p-8 shadow-2xl">
@@ -191,7 +191,7 @@ export default function ResetPasswordPage() {
         </div>
 
         <p className="text-center text-[11px] text-slate-600 mt-6">
-          MFA Electronic Voting System · Secure Admin Portal
+          CardVote Electronic Voting System · Secure Admin Portal
         </p>
       </div>
     </div>

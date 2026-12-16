@@ -16,7 +16,7 @@ export default function HardwareSimulator() {
     addLog("Initializing ESP32-S3 Dual-Core...", "info");
 
     setTimeout(() => {
-      addLog("Connecting to Wi-Fi & establishing mTLS...", "info");
+      addLog("Connecting to Wi-Fi & signing requests with ECDSA P-256...", "info");
       setTimeout(() => {
         addLog("TERMINAL ONLINE: TRM-SIM-01. Sending heartbeat.", "success");
         setLoadingStep(null);

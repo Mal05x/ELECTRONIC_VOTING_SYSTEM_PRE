@@ -1019,7 +1019,7 @@ export default function SettingsView() {
               <SectionHeader title="About This System" sub="Version information and live health status." />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[
-                  { label: "System",      value: "MFA E-Voting Portal" },
+                  { label: "System",      value: "CardVote Admin Portal" },
                   { label: "Frontend",    value: "v5.0 — React 18 + Vite" },
                   { label: "Backend",     value: "Spring Boot v4.0" },
                   { label: "Smart Card",  value: "JCOP4 Applet v2.0" },
