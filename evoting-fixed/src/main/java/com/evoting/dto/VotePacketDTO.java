@@ -1,4 +1,5 @@
 package com.evoting.dto;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -17,6 +18,7 @@ import java.util.UUID;
  * confirm the physical card was cryptographically burned.
  */
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class VotePacketDTO {
 
     @NotBlank
@@ -46,4 +48,11 @@ public class VotePacketDTO {
     @Pattern(regexp = "^[A-Za-z0-9+/=]+$",
              message = "cardBurnProof must be a valid Base64-encoded ECDSA signature")
     private String cardBurnProof;
+
+    /**
+     * Optional explicit idempotency key sent by ESP32-S3 WAL firmware v5.4
+     * (uppercase SHA-256 hex of cardBurnProof). Server still derives the
+     * authoritative transactionId directly from cardBurnProof.
+     */
+    private String idempotencyKey;
 }
