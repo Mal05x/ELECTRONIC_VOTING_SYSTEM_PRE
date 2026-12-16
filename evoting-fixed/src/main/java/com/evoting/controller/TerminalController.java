@@ -20,6 +20,7 @@ import com.evoting.model.TerminalHeartbeat;
 import com.evoting.repository.TerminalHeartbeatRepository;
 import com.evoting.service.VoteProcessingService;
 import com.evoting.dto.VoteReceiptDTO;
+import com.evoting.exception.DuplicateVoteException;
 import com.evoting.exception.InvalidSessionException;
 import com.evoting.model.TerminalRegistry;
 import com.evoting.model.VoterRegistry;
@@ -185,8 +186,19 @@ public class TerminalController {
                     "message",            receipt.getMessage()
             ));
 
+        } catch (DuplicateVoteException e) {
+            // Idempotent duplicate confirmed — return HTTP 409 Conflict so the
+            // terminal WAL deletes its local BURNED slot cleanly.
+            String txId = e.getTransactionId() != null ? e.getTransactionId() : "";
+            log.info("[VOTE] Duplicate confirmed from terminal {} — TxID={}", terminalSubject, txId);
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of(
+                            "transactionId", txId,
+                            "message",       e.getMessage() != null ? e.getMessage() : "Vote already recorded."
+                    ));
+
         } catch (InvalidSessionException e) {
-            // Session expired, already used, or voter already voted — do not leak detail
+            // Session expired, invalid burn proof, or conflicting card — terminal WAL quarantines
             log.warn("[VOTE] Rejected from terminal {}: {}", terminalSubject, e.getMessage());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Vote submission failed"));
